@@ -1,14 +1,25 @@
+# ─────────────────────────────────────────────────────────────────────
+# flake.nix — the entry point of the whole config.
+#
+#   inputs  = where things come from (nixpkgs, home-manager, extra apps)
+#   outputs = what can be built (one "nixosConfiguration" per machine)
+#
+# Build a machine with:   sudo nixos-rebuild switch --flake /etc/nixos#<name>
+# ─────────────────────────────────────────────────────────────────────
 {
-  description = "Nixos config flake";
+  description = "NixOS config flake";
 
   inputs = {
+    # The main package collection. "unstable" = newest packages.
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable?shallow=1";
 
+    # Manages files and programs inside your home folder (~).
     home-manager = {
       url = "github:nix-community/home-manager";
-      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixpkgs.follows = "nixpkgs"; # use OUR nixpkgs, not a second copy
     };
 
+    # Extra apps that are not in nixpkgs.
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -28,40 +39,43 @@
       url = "github:Darkkal44/qylock";
       inputs.nixpkgs.follows = "nixpkgs";
     };
- };
+  };
 
   outputs = { self, nixpkgs, ... } @ inputs:
   let
     system = "x86_64-linux";
     pkgs = nixpkgs.legacyPackages.${system};
-  in {
-    nixosConfigurations.workmachine = nixpkgs.lib.nixosSystem {
-      specialArgs = {inherit inputs;};
+
+    # Small helper so every machine is built the same way.
+    # `inputs` is passed to every module, so they can use e.g. inputs.zen-browser.
+    mkHost = hostDir: nixpkgs.lib.nixosSystem {
+      specialArgs = { inherit inputs; };
       modules = [
-        ./hosts/workmachine
+        hostDir
         inputs.qylock.nixosModules.default
       ];
     };
+  in {
+    nixosConfigurations = {
+      # Desktop PC (NVIDIA GTX 1070 Ti).
+      workmachine = mkHost ./hosts/workmachine;
 
-    # Slim variant for the first install.
-    # After first boot: nixos-rebuild --flake /etc/nixos#workmachine
-    nixosConfigurations.workmachine-lite =
-      self.nixosConfigurations.workmachine.extendModules {
+      # Slim variant of workmachine for the FIRST install (see README).
+      # After the first boot, switch to the full one:
+      #   sudo nixos-rebuild switch --flake /etc/nixos#workmachine
+      workmachine-lite = self.nixosConfigurations.workmachine.extendModules {
         modules = [{
-          custom.fastInstall.enable = true;
-          custom.login.manager = "ly";
-          home-manager.users.copa.custom.heavyApps.enable = false;
+          custom.fastInstall.enable = true;                         # skip building docs
+          custom.login.manager = "ly";                              # simplest login screen
+          home-manager.users.copa.custom.heavyApps.enable = false;  # skip big apps
         }];
       };
 
-    nixosConfigurations.laptop = nixpkgs.lib.nixosSystem {
-      specialArgs = {inherit inputs;};
-      modules = [
-        ./hosts/laptop
-        inputs.qylock.nixosModules.default
-      ];
+      # Laptop. Needs hosts/laptop/hardware-configuration.nix (see README).
+      laptop = mkHost ./hosts/laptop;
     };
 
+    # `nix fmt` formats all .nix files with this tool.
     formatter.${system} = pkgs.alejandra;
   };
 }

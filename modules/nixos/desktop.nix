@@ -1,40 +1,49 @@
-{ pkgs, config, inputs, ... }:
+# ─────────────────────────────────────────────────────────────────────
+# Desktop: niri (Wayland compositor), sound, keyboard, media codecs.
+# ─────────────────────────────────────────────────────────────────────
+{ pkgs, lib, ... }:
 
-{
-  imports = [
-    ./fonts.nix
+let
+  # GStreamer plugins, so GTK apps (nautilus previews, loupe, …) can
+  # play audio/video.
+  gstPlugins = with pkgs.gst_all_1; [
+    gstreamer
+    gst-plugins-base
+    gst-plugins-good
+    gst-plugins-bad
+    gst-plugins-ugly
+    gst-libav
   ];
-
-  programs.dconf.enable = true;
+in
+{
   programs.niri.enable = true;
-  security.polkit.enable = true;
+  programs.dconf.enable = true;   # settings store used by GTK apps
+  security.polkit.enable = true;  # lets apps ask for admin rights
+
+  # Sound.
   services.pipewire = {
-    enable = true; alsa.enable = true; pulse.enable = true;
+    enable = true;
+    alsa.enable = true;
+    pulse.enable = true;
   };
+
+  # Keyboard: English + Russian, switch with Shift+CapsLock.
   services.xserver.xkb = {
     layout = "us,ru";
     options = "grp:shift_caps_toggle";
   };
-  fonts.fontDir.enable = true;
-  fonts.packages = with pkgs; [
-    fira-code
-    jetbrains-mono
-    maple-mono.truetype
-    corefonts
-    inter
-    maple-mono.NF  # NF stands for Nerd Font
-    nerd-fonts.jetbrains-mono
-    nerd-fonts.fira-code
-    nerd-fonts.iosevka
-    nerd-fonts.meslo-lg
-  ];
-  systemd.tmpfiles.rules = [
-    "L+ /usr/share/fonts - - - - /run/current-system/sw/share/X11/fonts"
-  ];
 
+  # File pickers / screen sharing for sandboxed apps.
   xdg.portal = {
     enable = true;
-    extraPortals = with pkgs; [xdg-desktop-portal-gtk];
-    config.common.default = ["gtk"];
+    extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
+    config.common.default = [ "gtk" ];
   };
+
+  environment.systemPackages = gstPlugins;
+  environment.sessionVariables.GST_PLUGIN_SYSTEM_PATH_1_0 =
+    lib.makeSearchPathOutput "lib" "lib/gstreamer-1.0" gstPlugins;
+
+  # Lets zsh find completions installed by system packages.
+  environment.pathsToLink = [ "/share/zsh" ];
 }

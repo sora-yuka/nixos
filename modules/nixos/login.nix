@@ -1,8 +1,11 @@
-# Chose the login screen:
-# custom.login.manager = "ly";      # Ly
-# custom.login.manager = "gdm";     # GDM alone
-# custom.login.manager = "qylock";  # SDDM + qylock theme
-
+# ─────────────────────────────────────────────────────────────────────
+# Login screen. Pick one in a host file (default is "qylock"):
+#
+#   custom.login.manager = "ly";      # Ly — simple, text-based
+#   custom.login.manager = "gdm";     # GDM — GNOME's login screen
+#   custom.login.manager = "qylock";  # SDDM + a qylock theme
+#   custom.login.qylockTheme = "nier-automata";
+# ─────────────────────────────────────────────────────────────────────
 { config, lib, ... }:
 
 let
@@ -11,10 +14,11 @@ in
 {
   options.custom.login = {
     manager = lib.mkOption {
-      type = lib.types.enum ["ly" "gdm" "qylock"];
+      type = lib.types.enum [ "ly" "gdm" "qylock" ];
       default = "qylock";
       description = ''
-        "gdm": lightweight GDM.
+        "ly":     Ly, a text-based login screen.
+        "gdm":    GNOME's login screen.
         "qylock": SDDM on Wayland with a qylock theme.
       '';
     };
@@ -35,6 +39,7 @@ in
     };
   };
 
+  # Only the block matching `manager` is applied.
   config = lib.mkMerge [
     (lib.mkIf (cfg.manager == "ly") {
       services.displayManager.ly.enable = true;
@@ -48,7 +53,7 @@ in
     (lib.mkIf (cfg.manager == "qylock") {
       services.displayManager.sddm.enable = true;
       services.displayManager.sddm.wayland.enable = true;
-      
+
       programs.qylock.enable = true;
       programs.qylock.theme = cfg.qylockTheme;
     })

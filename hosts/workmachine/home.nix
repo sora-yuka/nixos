@@ -1,30 +1,38 @@
+# ─────────────────────────────────────────────────────────────────────
+# Home config for user "copa" on workmachine (managed by home-manager).
+#
+# Shared home settings (shell, git, vim, theme) are in ../../modules/home.
+# Here: the apps you want on this machine.
+# ─────────────────────────────────────────────────────────────────────
 { config, lib, pkgs, inputs, ... }:
+
 let
-  sys = pkgs.stdenv.hostPlatform.system;
+  sys = pkgs.stdenv.hostPlatform.system; # "x86_64-linux"
 in
 {
-  imports = [../../modules/home];
+  imports = [ ../../modules/home ];
 
   home.username = "copa";
   home.homeDirectory = "/home/copa";
-  home.stateVersion = "26.05";
+  home.stateVersion = "26.05"; # same rule as system.stateVersion: don't change
 
   programs = {
     ghostty.enable = true;
     yazi.enable = true;
     fastfetch.enable = true;
     quickshell.enable = true;
-    nh = {  # nicer nixos-rebuild and garbage collector
-      enable = true;
-      clean.enable = true;
-      flake = "/etc/nixos#workmachine";
-    };
   };
 
+  services.cliphist = {
+    enable = true;      # clipboard history
+    allowImages = true;
+  };
+
+  # Search packages at https://search.nixos.org/packages
   home.packages = with pkgs; [
     # Nix tools
-    nurl              # replaces nix-prefetch-github
-    nixd              # language server
+    nurl              # get hashes for fetchFromGitHub
+    nixd              # Nix language server (editor autocomplete)
     nixfmt
 
     # CLI utilities
@@ -38,11 +46,12 @@ in
     timg
     openssl
     zsh-completions
+    cava
+    claude-code
 
     # Wayland essentials
     xwayland-satellite
     wl-clipboard
-    cliphist
     grim
     slurp
 
@@ -53,7 +62,7 @@ in
     pavucontrol
     playerctl
   ] ++ lib.optionals config.custom.heavyApps.enable [
-    # Heavy / unfree apps (custom.heavyApps.enable)
+    # Big / unfree apps — skipped by the "workmachine-lite" install.
     vscode
     postman
     telegram-desktop

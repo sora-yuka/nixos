@@ -1,3 +1,6 @@
+# ─────────────────────────────────────────────────────────────────────
+# vim — the default terminal editor ($EDITOR).
+# ─────────────────────────────────────────────────────────────────────
 { pkgs, ... }:
 
 {
@@ -34,7 +37,7 @@
       set incsearch
 
       set softtabstop=2
-  
+
       set wildmenu
       set wildmode=list:longest
       set wildignore="*.docs,*.jpg,*.png,*.gif,*.pdf,*.pyc,*.exe,*.flv,*.img,*.xslx";

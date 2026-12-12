@@ -1,9 +1,8 @@
-{
-  lib,
-  config,
-  pkgs,
-  ...
-}:
+# ─────────────────────────────────────────────────────────────────────
+# Look & feel of GTK apps: theme, icons, cursor.
+# To change the theme, edit only the names/packages in the `let` block.
+# ─────────────────────────────────────────────────────────────────────
+{ lib, pkgs, ... }:
 
 let
   GTK_THEME_NAME = "WhiteSur-Dark";
@@ -46,6 +45,7 @@ in
     gtk3.extraConfig.gtk-application-prefer-dark-theme = GTK_DARK;
   };
 
+  # GTK4 / libadwaita apps ignore gtk.theme, so copy the theme CSS in directly.
   xdg.configFile = {
     "gtk-4.0/assets".source = "${GTK_THEME}/assets";
     "gtk-4.0/gtk.css".source = "${GTK_THEME}/gtk.css";
